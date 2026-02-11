@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Fitness Tracker | Profile</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/assets/styles.css" rel="stylesheet">
+</head>
+<body>
+    <div class="page-wrap">
+        <div class="container">
+            <nav class="navbar top-nav px-3 py-2 mb-4 lift">
+                <a class="navbar-brand fw-semibold" href="/dashboard.html">Fitness Tracker</a>
+                <div class="d-flex align-items-center gap-2">
+                    <a class="btn btn-outline-dark btn-sm nav-link-btn" href="/dashboard.html">Dashboard</a>
+                    <a class="btn btn-outline-dark btn-sm nav-link-btn" href="/workouts.html">Workouts</a>
+                    <a class="btn btn-outline-dark btn-sm nav-link-btn" href="/exercises.html">Exercises</a>
+                    <a class="btn btn-outline-dark btn-sm nav-link-btn" href="/goals-progress.html">Goals & Progress</a>
+                    <button class="btn btn-sm btn-danger nav-link-btn" id="logout-btn">Logout</button>
+                </div>
+            </nav>
+
+            <header class="mb-4 lift delay-1">
+                <span class="brand-chip"><span class="brand-dot"></span> Account Center</span>
+                <h1 class="headline mt-3 mb-2">Profile</h1>
+                <p class="subtle mb-0">View your account and update personal data.</p>
+            </header>
+
+            <div class="row g-3">
+                <div class="col-12 col-lg-6 lift delay-1">
+                    <section class="panel h-100">
+                        <h5 class="mb-3">User Details</h5>
+                        <div class="mb-2"><strong>Username:</strong> <span id="profile-username">-</span></div>
+                        <div class="mb-2"><strong>Email:</strong> <span id="profile-email">-</span></div>
+                        <div class="mb-2"><strong>Role:</strong> <span id="profile-role">-</span></div>
+                        <div class="mb-2"><strong>Created:</strong> <span id="profile-created">-</span></div>
+                        <div class="mb-0"><strong>User ID:</strong> <span id="profile-id">-</span></div>
+                    </section>
+                </div>
+
+                <div class="col-12 col-lg-6 lift delay-2">
+                    <section class="panel h-100">
+                        <h5 class="mb-3">Update Profile</h5>
+                        <form id="profile-form" class="row g-3">
+                            <div class="col-12">
+                                <label class="form-label" for="username">Username</label>
+                                <input class="form-control" id="username" type="text" minlength="3" placeholder="New username">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label" for="email">Email</label>
+                                <input class="form-control" id="email" type="email" placeholder="New email">
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <label class="form-label" for="current-password">Current Password</label>
+                                <input class="form-control" id="current-password" type="password" placeholder="Required for password change">
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <label class="form-label" for="new-password">New Password</label>
+                                <input class="form-control" id="new-password" type="password" minlength="6" placeholder="Min 6 chars">
+                            </div>
+                            <div class="col-12">
+                                <button class="btn btn-brand" type="submit">Save Changes</button>
+                            </div>
+                        </form>
+                        <div class="alert mt-3 d-none" id="feedback"></div>
+                    </section>
+                </div>
+
+                <div class="col-12 lift delay-3">
+                    <section class="panel">
+                        <h5 class="mb-3">Your Activity</h5>
+                        <div class="row g-3">
+                            <div class="col-12 col-md-4">
+                                <div class="border rounded-3 p-3 h-100">
+                                    <p class="subtle text-uppercase mb-1">Workouts</p>
+                                    <p class="metric mb-0" id="stat-workouts">0</p>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <div class="border rounded-3 p-3 h-100">
+                                    <p class="subtle text-uppercase mb-1">Goals</p>
+                                    <p class="metric mb-0" id="stat-goals">0</p>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <div class="border rounded-3 p-3 h-100">
+                                    <p class="subtle text-uppercase mb-1">Latest Weight</p>
+                                    <p class="metric mb-0" id="stat-weight">-</p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        const redirectToLogin = () => {
+            localStorage.removeItem('token');
+            window.location.replace('/login.html');
+        };
+
+        if (!token) {
+            redirectToLogin();
+        }
+
+        const feedback = document.getElementById('feedback');
+
+        const showFeedback = (message, type) => {
+            feedback.className = `alert alert-${type} mt-3`;
+            feedback.textContent = message;
+            feedback.classList.remove('d-none');
+        };
+
+        const authRequest = async (url, options = {}) => {
+            const response = await fetch(url, {
+                ...options,
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${token}`,
+                    ...(options.headers || {})
+                }
+            });
+
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                const message = data.message || 'Request failed';
+                if (response.status === 401 || /token|access denied|unauthorized/i.test(message)) {
+                    redirectToLogin();
+                    throw new Error('AUTH_REDIRECT');
+                }
+                throw new Error(message);
+            }
+            return data;
+        };
+
+        const formatDate = (iso) => {
+            if (!iso) return '-';
+            return new Date(iso).toLocaleString();
+        };
+
+        const loadProfile = async () => {
+            const user = await authRequest('/api/users/profile');
+            document.getElementById('profile-username').textContent = user.username || '-';
+            document.getElementById('profile-email').textContent = user.email || '-';
+            document.getElementById('profile-role').textContent = user.role || '-';
+            document.getElementById('profile-created').textContent = formatDate(user.createdAt);
+            document.getElementById('profile-id').textContent = user.id || '-';
+        };
+
+        const loadStats = async () => {
+            const [workouts, goals, progress] = await Promise.all([
+                authRequest('/api/workouts'),
+                authRequest('/api/goals'),
+                authRequest('/api/progress')
+            ]);
+
+            document.getElementById('stat-workouts').textContent = workouts.length;
+            document.getElementById('stat-goals').textContent = goals.length;
+            document.getElementById('stat-weight').textContent = progress.length
+                ? `${progress[0].weight} kg`
+                : '-';
+        };
+
+        document.getElementById('profile-form').addEventListener('submit', async (event) => {
+            event.preventDefault();
+
+            const username = document.getElementById('username').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const currentPassword = document.getElementById('current-password').value;
+            const newPassword = document.getElementById('new-password').value;
+
+            const payload = {};
+            if (username) payload.username = username;
+            if (email) payload.email = email;
+            if (currentPassword) payload.currentPassword = currentPassword;
+            if (newPassword) payload.newPassword = newPassword;
+
+            if (!Object.keys(payload).length) {
+                showFeedback('Enter at least one field to update.', 'warning');
+                return;
+            }
+
+            try {
+                await authRequest('/api/users/profile', {
+                    method: 'PUT',
+                    body: JSON.stringify(payload)
+                });
+
+                document.getElementById('current-password').value = '';
+                document.getElementById('new-password').value = '';
+                showFeedback('Profile updated successfully.', 'success');
+                await loadProfile();
+            } catch (error) {
+                if (error.message !== 'AUTH_REDIRECT') {
+                    showFeedback(error.message, 'danger');
+                }
+            }
+        });
+
+        document.getElementById('logout-btn').addEventListener('click', () => {
+            localStorage.removeItem('token');
+            window.location.href = '/login.html';
+        });
+
+        const refresh = () => Promise.all([loadProfile(), loadStats()]);
+
+        refresh().catch((error) => {
+            if (error.message !== 'AUTH_REDIRECT') {
+                showFeedback(error.message, 'danger');
+            }
+        });
+        setInterval(() => {
+            refresh().catch(() => {});
+        }, 7000);
+    </script>
+</body>
+</html>
